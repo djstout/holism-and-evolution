@@ -49,7 +49,7 @@ jobs:
           # the checksum GitHub records for the release asset
           echo "33350c61038e71dfb3d45a76aed04bf5481e6d5500cb780f6e98db8bbd15a28c  epubcheck.zip" | sha256sum -c -
           unzip -q epubcheck.zip
-          java -jar epubcheck-5.4.0/epubcheck.jar "build/Space, Time, and Deity.epub"
+          java -jar epubcheck-5.4.0/epubcheck.jar "build/Holism and Evolution.epub"
 
       - name: The committed files are up to date
         run: |
@@ -57,8 +57,8 @@ jobs:
             || { echo "::error::run layout.py, notes.py and find_italics.py and commit what they write"; exit 1; }
           # the EPUB records when it was built; compare everything else
           mkdir -p /tmp/new /tmp/old
-          unzip -q "build/Space, Time, and Deity.epub" -d /tmp/new
-          git show "HEAD:build/Space, Time, and Deity.epub" > /tmp/old.epub
+          unzip -q "build/Holism and Evolution.epub" -d /tmp/new
+          git show "HEAD:build/Holism and Evolution.epub" > /tmp/old.epub
           unzip -q /tmp/old.epub -d /tmp/old
           sed -i '/dcterms:modified/d' /tmp/new/OEBPS/package.opf /tmp/old/OEBPS/package.opf
           diff -r /tmp/old /tmp/new || { echo "::error::build/ is out of date: run scripts/build_epub.py and commit the EPUB"; exit 1; }
