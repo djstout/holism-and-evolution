@@ -8,15 +8,16 @@ The release is named after the edition number in scripts/build_epub.py (EDITION 
 title "Anamnesis Edition 1.3"), so the number printed inside the book and the release always match: to make a new
 release, raise EDITION, rebuild, commit and push, then run this.
 
-It rebuilds the EPUB and the PDF, runs check_epub.py and EPUBCheck, and stops if anything fails, if
+It rebuilds the EPUB, the PDF and the Kindle MOBI, runs check_epub.py and EPUBCheck, and stops if anything fails, if
 the tag exists already, or if the working tree differs from what is committed and
 pushed (the release is tagged at the pushed main). Then it attaches the files under the names the README's download
-links use (The.Mind.and.Its.Place.in.Nature.epub, The.Mind.and.Its.Place.in.Nature.pdf).
+links use (Holism.and.Evolution.epub, Holism.and.Evolution.pdf, Holism.and.Evolution.mobi).
 
 The notes file is the release description, in Markdown. Its "Files" list should give the PDF's page count, which this
 script prints.
 
-Needs the GitHub CLI (`gh`, signed in), epubcheck and weasyprint (`brew install gh epubcheck weasyprint`).
+Needs the GitHub CLI (`gh`, signed in), epubcheck, weasyprint and Calibre (`brew install gh epubcheck
+weasyprint` and `brew install --cask calibre`).
 """
 import io
 import re
@@ -30,7 +31,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 BUILD = ROOT / "build"
 NAME = "Holism and Evolution"            # build/NAME.epub
-ASSET = "The.Mind.and.Its.Place.in.Nature"          # the file names on the release
+ASSET = "Holism.and.Evolution"          # the file names on the release
 STEPS = []                              # scripts that write committed files, run after the EPUB is built
 WORKLISTS = []                          # proofreading lists whose disagreements must be at zero
 EXTRA = []                      # further build files attached to the release, by extension
@@ -42,6 +43,15 @@ def run(*cmd, capture=False):
     if r.returncode:
         sys.exit(f"failed: {' '.join(cmd)}\n{(r.stdout or '') + (r.stderr or '') if capture else ''}")
     return r.stdout if capture else ""
+
+
+def ebook_convert():
+    """Calibre's converter: on the PATH, or inside the Mac app."""
+    found = shutil.which("ebook-convert")
+    app = Path("/Applications/calibre.app/Contents/MacOS/ebook-convert")
+    if found or app.exists():
+        return found or str(app)
+    sys.exit("the Kindle MOBI needs Calibre's ebook-convert (brew install --cask calibre)")
 
 
 def edition():
@@ -92,6 +102,11 @@ def main():
     pdf = run("python3", "scripts/build_pdf.py", capture=True)
     print(pdf.strip().splitlines()[-1])
 
+    # the Kindle file: a joint MOBI (old MOBI and KF8 in one), which a Kindle's browser downloads; Kindles since
+    # 2011 read its KF8 part, so it keeps the EPUB's layout, links and notes
+    run(ebook_convert(), f"build/{NAME}.epub", f"build/{NAME}.mobi", "--mobi-file-type", "both", "--no-inline-toc",
+        capture=True)
+
     # the EPUB records when it was built: if that is all that differs from the committed one, keep the committed one
     changed = run("git", "status", "--porcelain", capture=True).splitlines()
     epub = next((x for x in (f' M "build/{NAME}.epub"', f" M build/{NAME}.epub") if x in changed), None)   # git quotes a name with spaces
@@ -110,7 +125,7 @@ def main():
         return
     with tempfile.TemporaryDirectory() as tmp:
         files = []
-        for ext in ("epub", "pdf", *EXTRA):
+        for ext in ("epub", "pdf", "mobi", *EXTRA):
             dst = Path(tmp) / f"{ASSET}.{ext}"
             shutil.copy(BUILD / f"{NAME}.{ext}", dst)
             files.append(str(dst))

@@ -7,8 +7,9 @@ build/*.tmp.epub
 original/*page images.zip
 original/pages/
 
-# The typeset PDF, rebuilt from the EPUB
+# The typeset PDF and the Kindle MOBI, rebuilt from the EPUB
 build/*.pdf
+build/*.mobi
 
 # Scan crops handed to Antigravity as cover references
 build/cover-ref/
